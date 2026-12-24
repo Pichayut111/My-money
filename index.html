@@ -1386,10 +1386,18 @@
         function deleteTransaction(id) {
             const tx = appData.transactions.find(t => t.id === id);
             if (!tx) return;
-            const adjusted = adjustGoalForTx(tx, -(Number(tx.amount) || 0));
-            appData.transactions = appData.transactions.filter(t => t.id !== id);
-            saveData(); renderAll();
-            showToast(adjusted ? 'ลบรายการและหักลบยอดออกจากเป้าหมายแล้ว' : 'ลบรายการเรียบร้อยแล้ว');
+            const cat = getCategory(tx.category);
+            const title = tx.note || cat.name;
+            showConfirmModal(
+                'ยืนยันการลบรายการ',
+                `คุณต้องการลบรายการ "${title}" จำนวน ${formatCurrency(tx.amount)} ใช่หรือไม่?`,
+                () => {
+                    const adjusted = adjustGoalForTx(tx, -(Number(tx.amount) || 0));
+                    appData.transactions = appData.transactions.filter(t => t.id !== id);
+                    saveData(); renderAll();
+                    showToast(adjusted ? 'ลบรายการและหักลบยอดออกจากเป้าหมายแล้ว' : 'ลบรายการเรียบร้อยแล้ว');
+                }
+            );
         }
 
         // บิลประจำ (ไม่โชว์ยอดเงินถ้ายังไม่จ่าย)
@@ -1529,8 +1537,16 @@
             saveData(); closeModal('payBillModal'); renderAll(); showToast(`บันทึกจ่าย "${bill.name}" เรียบร้อยแล้ว`);
         }
         function deleteRecurringBill(id) {
-            appData.recurringBills = appData.recurringBills.filter(b => b.id !== id);
-            saveData(); renderAll(); showToast('ลบบิลประจำแล้ว');
+            const bill = appData.recurringBills.find(b => b.id === id);
+            if (!bill) return;
+            showConfirmModal(
+                'ยืนยันการลบบิลประจำ',
+                `คุณต้องการลบบิลประจำ "${bill.name}" ใช่หรือไม่?`,
+                () => {
+                    appData.recurringBills = appData.recurringBills.filter(b => b.id !== id);
+                    saveData(); renderAll(); showToast('ลบบิลประจำแล้ว');
+                }
+            );
         }
 
         function openTopupModal(id) {
@@ -1544,16 +1560,38 @@
         function submitTopupGoal(e) {
             e.preventDefault();
             const id = document.getElementById('topupGoalId').value;
-            const amt = Number(document.getElementById('topupAmount').value);
             const g = appData.goals.find(x => x.id === id);
             if (!g) return;
+            const amt = Number(document.getElementById('topupAmount').value) || 0;
+            if (amt <= 0) return;
             g.current = (Number(g.current) || 0) + amt;
             if (document.getElementById('topupRecordTx').checked) {
-                appData.transactions.push({ id: 'tx_' + Date.now(), type: 'saving', category: 'saving', amount: amt, date: `${currentMonth}-${String(new Date().getDate()).padStart(2, '0')}`, note: `ออมเข้าเป้าหมาย: ${g.name}`, goalId: g.id });
+                const savingCat = getCategories().find(c => c.type === 'saving' || c.group === 'savings') || { id: 'saving' };
+                appData.transactions.push({
+                    id: 'tx_' + Date.now(),
+                    type: 'saving',
+                    category: savingCat.id,
+                    amount: amt,
+                    date: `${currentMonth}-${String(new Date().getDate()).padStart(2, '0')}`,
+                    note: `ออมเข้าเป้าหมาย: ${g.name}`,
+                    goalId: g.id
+                });
             }
-            saveData(); closeModal('topupModal'); renderAll(); showToast('เติมเงินเข้าเป้าหมายเรียบร้อยแล้ว');
+            saveData(); closeModal('topupModal'); renderAll();
+            showToast(`เติมเงินเข้าเป้าหมาย "${g.name}" สำเร็จ`);
         }
-        function deleteGoal(id) { appData.goals = appData.goals.filter(g => g.id !== id); saveData(); renderAll(); showToast('ลบเป้าหมายแล้ว'); }
+        function deleteGoal(id) {
+            const g = appData.goals.find(x => x.id === id);
+            if (!g) return;
+            showConfirmModal(
+                'ยืนยันการลบเป้าหมายการออม',
+                `คุณต้องการลบเป้าหมาย "${g.name}" ใช่หรือไม่?`,
+                () => {
+                    appData.goals = appData.goals.filter(x => x.id !== id);
+                    saveData(); renderAll(); showToast('ลบเป้าหมายแล้ว');
+                }
+            );
+        }
 
         // จัดการหมวดหมู่
         function renderCategoriesTab() {
@@ -1626,10 +1664,16 @@
         function deleteCategory(id) {
             const cat = getCategory(id);
             if (cat.protected) return;
-            appData.transactions.forEach(t => { if (t.category === id) t.category = cat.type === 'income' ? 'other_inc' : 'other_exp'; });
-            appData.categories = appData.categories.filter(c => c.id !== id);
-            delete appData.budgets[id];
-            saveData(); populateCategoryFilter(); renderAll(); showToast('ลบหมวดหมู่แล้ว');
+            showConfirmModal(
+                'ยืนยันการลบหมวดหมู่',
+                `คุณต้องการลบหมวดหมู่ "${cat.name}" ใช่หรือไม่? (รายการเก่าในหมวดนี้จะถูกย้ายไปอยู่หมวด "อื่นๆ")`,
+                () => {
+                    appData.transactions.forEach(t => { if (t.category === id) t.category = cat.type === 'income' ? 'other_inc' : 'other_exp'; });
+                    appData.categories = appData.categories.filter(c => c.id !== id);
+                    delete appData.budgets[id];
+                    saveData(); populateCategoryFilter(); renderAll(); showToast('ลบหมวดหมู่แล้ว');
+                }
+            );
         }
 
         function openDataModal() { document.getElementById('dataModal').classList.remove('hidden'); }
