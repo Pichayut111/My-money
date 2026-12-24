@@ -143,6 +143,9 @@
                     <button onclick="openDataModal()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition" title="จัดการข้อมูล / ส่งออก CSV">
                         <i data-lucide="database" class="w-5 h-5"></i>
                     </button>
+                    <button onclick="window.reloadFromCloud()" class="p-2 rounded-xl bg-teal-50 dark:bg-teal-950/40 hover:bg-teal-100 dark:hover:bg-teal-900/60 text-teal-600 dark:text-teal-400 transition" title="รีโหลดข้อมูลจาก Cloud">
+                        <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+                    </button>
                     <button onclick="window.logoutUser()" class="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 transition" title="ออกจากระบบ">
                         <i data-lucide="log-out" class="w-5 h-5"></i>
                     </button>
@@ -802,15 +805,27 @@
                 const snap = await getDoc(ref);
                 window.isCloudLoaded = true;
                 if (snap.exists()) {
-                    window.loadAppData(snap.data());
+                    const cloudData = snap.data();
+                    console.log('Loaded from Cloud:', cloudData);
+                    if (typeof window.loadAppData === 'function') {
+                        window.loadAppData(cloudData, false);
+                        if (typeof window.showToast === 'function') {
+                            window.showToast(`โหลดข้อมูลสำเร็จ (${(cloudData.transactions || []).length} รายการ)`);
+                        }
+                    } else {
+                        window.__pendingCloudData = cloudData;
+                    }
                 } else {
-                    window.loadAppData(null, true);
+                    console.log('No document found at path:', ref.path);
+                    if (typeof window.loadAppData === 'function') {
+                        window.loadAppData(null, true);
+                    }
                 }
             } catch (e) {
                 console.error('Load Cloud Error:', e);
                 window.isCloudLoaded = false;
                 if (typeof window.showToast === 'function') {
-                    window.showToast('โหลดข้อมูลจาก Cloud ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต');
+                    window.showToast('โหลดข้อมูลจาก Cloud ไม่สำเร็จ: ' + (e.message || 'ตรวจสอบสิทธิ์ Firestore'));
                 }
                 const backup = localStorage.getItem('easybudget_backup_' + currentUser.uid);
                 if (backup) {
@@ -820,6 +835,15 @@
                 }
             }
         }
+
+        window.reloadFromCloud = async function() {
+            if (!currentUser) {
+                if (typeof window.showToast === 'function') window.showToast('กรุณาเข้าสู่ระบบก่อน');
+                return;
+            }
+            if (typeof window.showToast === 'function') window.showToast('กำลังดึงข้อมูลล่าสุดจาก Cloud...');
+            await loadCloudData();
+        };
 
         window.saveCloudData = async function(data) {
             if (!db || !currentUser) return;
@@ -1581,8 +1605,13 @@
 
         window.onload = () => {
             document.getElementById('monthPicker').value = currentMonth;
-            populateCategoryFilter();
-            renderAll();
+            if (window.__pendingCloudData) {
+                window.loadAppData(window.__pendingCloudData, false);
+                window.__pendingCloudData = null;
+            } else {
+                populateCategoryFilter();
+                renderAll();
+            }
         };
     </script>
 </body>
