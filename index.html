@@ -800,24 +800,39 @@
             try {
                 const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'budget_data', 'main');
                 const snap = await getDoc(ref);
+                window.isCloudLoaded = true;
                 if (snap.exists()) {
                     window.loadAppData(snap.data());
                 } else {
-                    window.loadAppData(null);
+                    window.loadAppData(null, true);
                 }
             } catch (e) {
                 console.error('Load Cloud Error:', e);
-                window.loadAppData(null);
+                window.isCloudLoaded = false;
+                if (typeof window.showToast === 'function') {
+                    window.showToast('โหลดข้อมูลจาก Cloud ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต');
+                }
+                const backup = localStorage.getItem('easybudget_backup_' + currentUser.uid);
+                if (backup) {
+                    try {
+                        window.loadAppData(JSON.parse(backup), false);
+                    } catch (_) {}
+                }
             }
         }
 
         window.saveCloudData = async function(data) {
             if (!db || !currentUser) return;
             try {
+                localStorage.setItem('easybudget_backup_' + currentUser.uid, JSON.stringify(data));
+                if (!window.isCloudLoaded) return;
                 const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'budget_data', 'main');
                 await setDoc(ref, data);
             } catch (e) {
                 console.error('Save Cloud Error:', e);
+                if (typeof window.showToast === 'function') {
+                    window.showToast('ซิงค์ข้อมูลขึ้น Cloud ไม่สำเร็จ (บันทึกสำรองในเครื่องแล้ว)');
+                }
             }
         };
 
@@ -942,7 +957,9 @@
             okBtn.onclick = () => { cleanup(); onConfirm(); };
         }
 
-        window.loadAppData = function(data) {
+        window.isCloudLoaded = false;
+
+        window.loadAppData = function(data, isNewUser = false) {
             try {
                 if (data && typeof data === 'object') {
                     appData = data;
@@ -955,7 +972,7 @@
                     if (!appData.rule) appData.rule = { needs: 50, wants: 30, savings: 20 };
                 } else {
                     appData = createDefaultData();
-                    saveData();
+                    if (isNewUser) saveData();
                 }
                 applyTheme(appData.theme || 'light');
                 populateCategoryFilter();
