@@ -972,6 +972,7 @@
                 categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
                 rule: { needs: 50, wants: 30, savings: 20 },
                 plannedIncomes: [{ id: 'inc1', name: 'เงินเดือนประจำ', amount: 0 }],
+                monthlyPlannedIncomes: {},
                 budgets: {},
                 monthlyBudgets: {},
                 transactions: [],
@@ -1005,6 +1006,7 @@
                     if (!Array.isArray(appData.categories) || appData.categories.length === 0) appData.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
                     if (!Array.isArray(appData.transactions)) appData.transactions = [];
                     if (!Array.isArray(appData.plannedIncomes)) appData.plannedIncomes = [];
+                    if (!appData.monthlyPlannedIncomes) appData.monthlyPlannedIncomes = {};
                     if (!Array.isArray(appData.recurringBills)) appData.recurringBills = [];
                     if (!Array.isArray(appData.goals)) appData.goals = [];
                     if (!appData.budgets) appData.budgets = {};
@@ -1029,8 +1031,19 @@
             return Number((appData.budgets || {})[catId]) || 0;
         }
 
-        function saveData() {
-            if (typeof window.saveCloudData === 'function') window.saveCloudData(appData);
+        function getMonthPlannedIncomes() {
+            if (appData.monthlyPlannedIncomes && Array.isArray(appData.monthlyPlannedIncomes[currentMonth])) {
+                return appData.monthlyPlannedIncomes[currentMonth];
+            }
+            return appData.plannedIncomes || [];
+        }
+
+        function ensureMonthPlannedIncomes() {
+            if (!appData.monthlyPlannedIncomes) appData.monthlyPlannedIncomes = {};
+            if (!Array.isArray(appData.monthlyPlannedIncomes[currentMonth])) {
+                appData.monthlyPlannedIncomes[currentMonth] = JSON.parse(JSON.stringify(appData.plannedIncomes || []));
+            }
+            return appData.monthlyPlannedIncomes[currentMonth];
         }
 
         function clearAllData() {
@@ -1212,7 +1225,8 @@
         }
 
         function renderBudgetTab() {
-            document.getElementById('plannedIncomeList').innerHTML = (appData.plannedIncomes || []).map((item, idx) => `
+            const monthIncomes = getMonthPlannedIncomes();
+            document.getElementById('plannedIncomeList').innerHTML = monthIncomes.map((item, idx) => `
                 <div class="flex items-center gap-2">
                     <input type="text" value="${item.name}" onchange="updatePlannedIncome(${idx}, 'name', this.value)" placeholder="แหล่งรายได้" class="flex-1 px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
                     <input type="number" value="${item.amount}" onchange="updatePlannedIncome(${idx}, 'amount', this.value)" placeholder="0" class="w-28 text-right px-3 py-2 text-sm font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
@@ -1220,7 +1234,7 @@
                 </div>
             `).join('');
 
-            const totalPlanned = (appData.plannedIncomes || []).reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
+            const totalPlanned = monthIncomes.reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
             document.getElementById('totalPlannedIncome').textContent = formatCurrency(totalPlanned);
 
             const { needs, wants, savings } = appData.rule;
@@ -1253,22 +1267,37 @@
                         </div>
                         <span class="text-xs font-bold ${statusText}">${pct}%</span>
                     </div>
-                    <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mb-2.5">
-                        <div class="${barColor} h-full rounded-full transition-all" style="width:${Math.min(pct, 100)}%"></div>
+                    <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mb-3">
+                        <div class="${barColor} h-full rounded-full transition-all duration-300" style="width: ${Math.min(pct, 100)}%"></div>
                     </div>
-                    <div class="flex items-center justify-between gap-2 text-xs">
-                        <span class="text-slate-500">ใช้ไป <strong class="text-slate-800 dark:text-slate-200">${formatCurrency(spent)}</strong></span>
-                        <div class="flex items-center gap-1"><span class="text-slate-400">งบ:</span>
-                        <input type="number" value="${limit}" onchange="updateCategoryBudget('${cat.id}', this.value)" class="w-20 text-right font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1"></div>
+                    <div class="flex items-center justify-between text-xs gap-2">
+                        <span class="text-slate-500 dark:text-slate-400">ใช้ไป: <strong class="text-slate-800 dark:text-slate-200">${formatCurrency(spent)}</strong></span>
+                        <div class="flex items-center gap-1">
+                            <span class="text-slate-500 dark:text-slate-400">งบ:</span>
+                            <input type="number" value="${limit}" onchange="updateCategoryBudget('${cat.id}', this.value)" class="w-20 text-right font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        </div>
                     </div>
                 </div>`;
             }).join('');
             document.getElementById('totalBudgetLimitText').textContent = formatCurrency(totalLimit);
         }
 
-        function addPlannedIncomeRow() { appData.plannedIncomes.push({ id: 'inc_' + Date.now(), name: 'รายได้เสริม', amount: 0 }); saveData(); renderBudgetTab(); lucide.createIcons(); }
-        function updatePlannedIncome(idx, field, value) { appData.plannedIncomes[idx][field] = field === 'amount' ? Number(value) : value; saveData(); renderBudgetTab(); lucide.createIcons(); }
-        function removePlannedIncome(idx) { appData.plannedIncomes.splice(idx, 1); saveData(); renderBudgetTab(); lucide.createIcons(); }
+        function addPlannedIncomeRow() {
+            const list = ensureMonthPlannedIncomes();
+            list.push({ id: 'inc_' + Date.now(), name: 'รายได้เสริม', amount: 0 });
+            saveData(); renderBudgetTab(); lucide.createIcons();
+        }
+        function updatePlannedIncome(idx, field, value) {
+            const list = ensureMonthPlannedIncomes();
+            if (!list[idx]) return;
+            list[idx][field] = field === 'amount' ? Number(value) : value;
+            saveData(); renderBudgetTab(); lucide.createIcons();
+        }
+        function removePlannedIncome(idx) {
+            const list = ensureMonthPlannedIncomes();
+            list.splice(idx, 1);
+            saveData(); renderBudgetTab(); lucide.createIcons();
+        }
         function updateAllocationRule() {
             appData.rule.needs = Number(document.getElementById('ruleNeeds').value) || 0;
             appData.rule.wants = Number(document.getElementById('ruleWants').value) || 0;
@@ -1277,7 +1306,7 @@
         }
         function resetRule503020() { appData.rule = { needs: 50, wants: 30, savings: 20 }; saveData(); renderBudgetTab(); showToast('รีเซ็ตเป็นสูตร 50/30/20 แล้ว'); }
         function autoDistributeBudget() {
-            const total = appData.plannedIncomes.reduce((s, i) => s + (Number(i.amount) || 0), 0);
+            const total = getMonthPlannedIncomes().reduce((s, i) => s + (Number(i.amount) || 0), 0);
             if (total <= 0) { showToast('กรุณากรอกรายได้ตามแผนก่อนครับ'); return; }
             if (!appData.monthlyBudgets) appData.monthlyBudgets = {};
             if (!appData.monthlyBudgets[currentMonth]) appData.monthlyBudgets[currentMonth] = {};
