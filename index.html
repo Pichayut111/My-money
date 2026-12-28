@@ -973,6 +973,7 @@
                 rule: { needs: 50, wants: 30, savings: 20 },
                 plannedIncomes: [{ id: 'inc1', name: 'เงินเดือนประจำ', amount: 0 }],
                 budgets: {},
+                monthlyBudgets: {},
                 transactions: [],
                 recurringBills: [],
                 goals: []
@@ -1007,6 +1008,7 @@
                     if (!Array.isArray(appData.recurringBills)) appData.recurringBills = [];
                     if (!Array.isArray(appData.goals)) appData.goals = [];
                     if (!appData.budgets) appData.budgets = {};
+                    if (!appData.monthlyBudgets) appData.monthlyBudgets = {};
                     if (!appData.rule) appData.rule = { needs: 50, wants: 30, savings: 20 };
                 } else {
                     appData = createDefaultData();
@@ -1019,6 +1021,13 @@
                 console.error('Error loading app data:', err);
             }
         };
+
+        function getMonthBudgetLimit(catId) {
+            if (appData.monthlyBudgets && appData.monthlyBudgets[currentMonth] && appData.monthlyBudgets[currentMonth][catId] !== undefined) {
+                return Number(appData.monthlyBudgets[currentMonth][catId]) || 0;
+            }
+            return Number((appData.budgets || {})[catId]) || 0;
+        }
 
         function saveData() {
             if (typeof window.saveCloudData === 'function') window.saveCloudData(appData);
@@ -1122,13 +1131,13 @@
             } else {
                 if (savingRate >= 20) insights.push({ icon: 'trophy', color: 'emerald', text: `เยี่ยมมาก! เดือนนี้คุณออมได้ ${savingRate}% ของรายได้ (เกินเป้าหมาย 20%)` });
                 else if (income > 0) insights.push({ icon: 'target', color: 'amber', text: `เดือนนี้ออมได้ ${savingRate}% ลองเพิ่มเงินออมอีกนิดให้ถึงเป้า 20% นะครับ` });
-                Object.keys(appData.budgets || {}).forEach(catId => {
-                    if (catId === 'saving') return;
-                    const limit = Number(appData.budgets[catId]) || 0;
-                    const spent = Number(expenseByCategory[catId]) || 0;
+                getExpenseAndSavingCats().forEach(cat => {
+                    if (cat.id === 'saving' || cat.type === 'saving') return;
+                    const limit = getMonthBudgetLimit(cat.id);
+                    const spent = Number(expenseByCategory[cat.id]) || 0;
                     if (limit > 0) {
                         const pct = Math.round((spent / limit) * 100);
-                        const catName = getCategory(catId).name;
+                        const catName = cat.name;
                         if (pct >= 100) insights.push({ icon: 'alert-octagon', color: 'rose', text: `เกินงบแล้ว! หมวด "${catName}" ใช้ไป ${pct}%` });
                         else if (pct >= 80) insights.push({ icon: 'alert-triangle', color: 'amber', text: `ใกล้เต็มงบ: หมวด "${catName}" ใช้ไป ${pct}%` });
                     }
@@ -1228,7 +1237,7 @@
             const { expenseByCategory } = calculateMonthSummary();
             let totalLimit = 0;
             document.getElementById('categoryBudgetGrid').innerHTML = getExpenseAndSavingCats().map(cat => {
-                const limit = Number(appData.budgets[cat.id]) || 0;
+                const limit = getMonthBudgetLimit(cat.id);
                 const spent = Number(expenseByCategory[cat.id]) || 0;
                 totalLimit += limit;
                 const pct = limit > 0 ? Math.round((spent / limit) * 100) : 0;
@@ -1270,14 +1279,21 @@
         function autoDistributeBudget() {
             const total = appData.plannedIncomes.reduce((s, i) => s + (Number(i.amount) || 0), 0);
             if (total <= 0) { showToast('กรุณากรอกรายได้ตามแผนก่อนครับ'); return; }
+            if (!appData.monthlyBudgets) appData.monthlyBudgets = {};
+            if (!appData.monthlyBudgets[currentMonth]) appData.monthlyBudgets[currentMonth] = {};
             const all = getExpenseAndSavingCats();
             const map = { needs: all.filter(c => c.group === 'needs'), wants: all.filter(c => c.group === 'wants'), savings: all.filter(c => c.group === 'savings') };
             ['needs', 'wants', 'savings'].forEach(k => {
-                if (map[k].length) map[k].forEach(c => appData.budgets[c.id] = Math.round((total * appData.rule[k] / 100) / map[k].length / 100) * 100);
+                if (map[k].length) map[k].forEach(c => appData.monthlyBudgets[currentMonth][c.id] = Math.round((total * appData.rule[k] / 100) / map[k].length / 100) * 100);
             });
-            saveData(); renderAll(); showToast('กระจายงบประมาณอัตโนมัติแล้ว');
+            saveData(); renderAll(); showToast(`กระจายงบประมาณสำหรับเดือน ${currentMonth} แล้ว`);
         }
-        function updateCategoryBudget(catId, value) { appData.budgets[catId] = Number(value) || 0; saveData(); renderBudgetTab(); renderDashboard(); lucide.createIcons(); }
+        function updateCategoryBudget(catId, value) {
+            if (!appData.monthlyBudgets) appData.monthlyBudgets = {};
+            if (!appData.monthlyBudgets[currentMonth]) appData.monthlyBudgets[currentMonth] = {};
+            appData.monthlyBudgets[currentMonth][catId] = Number(value) || 0;
+            saveData(); renderBudgetTab(); renderDashboard(); lucide.createIcons();
+        }
 
         function populateCategoryFilter() {
             const sel = document.getElementById('txFilterCategory');
