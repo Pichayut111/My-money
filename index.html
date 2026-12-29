@@ -966,6 +966,12 @@
         }
         window.showToast = showToast;
 
+        function saveData() {
+            if (typeof window.saveCloudData === 'function') {
+                window.saveCloudData(appData);
+            }
+        }
+
         function createDefaultData() {
             return {
                 theme: 'light',
@@ -1170,19 +1176,19 @@
                     <i data-lucide="${ins.icon}" class="w-4 h-4 shrink-0 mt-0.5"></i><span>${ins.text}</span>
                 </div>
             `).join('');
-
-            const sortedTxs = [...txs].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+            const sortedTxs = [...txs].sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
             const recentEl = document.getElementById('recentTransactionsList');
-            recentEl.innerHTML = sortedTxs.length === 0
+            recentEl.innerHTML = sortedTxs.slice(0, 5).length === 0
                 ? `<p class="text-sm text-slate-400 text-center py-6">ยังไม่มีรายการในเดือนนี้</p>`
-                : sortedTxs.map(t => {
+                : sortedTxs.slice(0, 5).map(t => {
                     const cat = getCategory(t.category);
                     const amtClass = t.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : (t.type === 'saving' ? 'text-sky-600 dark:text-sky-400' : 'text-rose-600 dark:text-rose-400');
                     const sign = t.type === 'income' ? '+' : '-';
+                    const dateTimeStr = t.time ? `${t.date} • ${t.time}` : t.date;
                     return `<div class="py-3 flex items-center justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
                             <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-lg" style="background:${cat.color}20; color:${cat.color}">${cat.emoji || '🏷️'}</div>
-                            <div class="min-w-0"><p class="text-sm font-semibold text-slate-900 dark:text-white truncate">${t.note || cat.name}</p><p class="text-xs text-slate-500 dark:text-slate-400">${cat.name} • ${t.date}</p></div>
+                            <div class="min-w-0"><p class="text-sm font-semibold text-slate-900 dark:text-white truncate">${t.note || cat.name}</p><p class="text-xs text-slate-500 dark:text-slate-400">${cat.name} • ${dateTimeStr}</p></div>
                         </div>
                         <span class="text-sm font-bold whitespace-nowrap ${amtClass}">${sign}${formatCurrency(t.amount)}</span>
                     </div>`;
@@ -1335,7 +1341,7 @@
             const search = (document.getElementById('txSearchInput').value || '').toLowerCase();
             const typeFilter = document.getElementById('txFilterType').value;
             const catFilter = document.getElementById('txFilterCategory').value;
-            let list = getMonthTransactions().sort((a, b) => b.date.localeCompare(a.date));
+            let list = getMonthTransactions().sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
             if (typeFilter !== 'all') list = list.filter(t => t.type === typeFilter);
             if (catFilter !== 'all') list = list.filter(t => t.category === catFilter);
             if (search) list = list.filter(t => (t.note || '').toLowerCase().includes(search) || getCategory(t.category).name.toLowerCase().includes(search));
@@ -1347,7 +1353,7 @@
                 const amtClass = t.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : (t.type === 'saving' ? 'text-sky-600 dark:text-sky-400' : 'text-rose-600 dark:text-rose-400');
                 const sign = t.type === 'income' ? '+' : '-';
                 return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-                    <td class="py-3 px-3 whitespace-nowrap text-slate-500">${t.date}</td>
+                    <td class="py-3 px-3 whitespace-nowrap text-slate-500">${t.date}${t.time ? `<div class="text-[11px] text-slate-400">${t.time} น.</div>` : ''}</td>
                     <td class="py-3 px-3 whitespace-nowrap"><span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium" style="background:${cat.color}18; color:${cat.color}">${cat.emoji || '🏷️'} ${cat.name}</span></td>
                     <td class="py-3 px-3">${t.note || '-'}</td>
                     <td class="py-3 px-3 text-right font-bold whitespace-nowrap ${amtClass}">${sign}${formatCurrency(t.amount)}</td>
@@ -1369,11 +1375,13 @@
         }
 
         function openTransactionModal() {
+            const now = new Date();
+            const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
             document.getElementById('txModalTitle').textContent = 'เพิ่มรายการใหม่';
             document.getElementById('txId').value = '';
             document.getElementById('txAmount').value = '';
             document.getElementById('txNote').value = '';
-            document.getElementById('txDate').value = `${currentMonth}-${String(new Date().getDate()).padStart(2, '0')}`;
+            document.getElementById('txDate').value = todayStr;
             setTxType('expense');
             document.getElementById('transactionModal').classList.remove('hidden');
         }
@@ -1410,6 +1418,9 @@
             e.preventDefault();
             const id = document.getElementById('txId').value;
             const newAmount = Number(document.getElementById('txAmount').value);
+            const now = new Date();
+            const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            const txDate = document.getElementById('txDate').value || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
             if (id) {
                 const idx = appData.transactions.findIndex(t => t.id === id);
                 if (idx !== -1) {
@@ -1418,11 +1429,11 @@
                     if (oldTx.type === 'saving' && document.getElementById('txType').value === 'saving' && diff !== 0) {
                         adjustGoalForTx(oldTx, diff);
                     }
-                    appData.transactions[idx] = { ...oldTx, type: document.getElementById('txType').value, category: document.getElementById('txCategory').value, amount: newAmount, date: document.getElementById('txDate').value, note: document.getElementById('txNote').value.trim() };
+                    appData.transactions[idx] = { ...oldTx, type: document.getElementById('txType').value, category: document.getElementById('txCategory').value, amount: newAmount, date: txDate, note: document.getElementById('txNote').value.trim() };
                 }
                 showToast('แก้ไขรายการสำเร็จ');
             } else {
-                appData.transactions.push({ id: 'tx_' + Date.now(), type: document.getElementById('txType').value, category: document.getElementById('txCategory').value, amount: newAmount, date: document.getElementById('txDate').value, note: document.getElementById('txNote').value.trim() });
+                appData.transactions.push({ id: 'tx_' + Date.now(), type: document.getElementById('txType').value, category: document.getElementById('txCategory').value, amount: newAmount, date: txDate, time: currentTime, createdAt: now.toISOString(), note: document.getElementById('txNote').value.trim() });
                 showToast('บันทึกรายการใหม่แล้ว');
             }
             saveData(); closeTransactionModal(); renderAll();
