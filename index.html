@@ -97,7 +97,7 @@
                     เข้าสู่ระบบ
                 </button>
             </form>
-            <p class="text-[11px] text-center text-slate-400 mt-5">ซิงค์ข้อมูลส่วนตัวอัตโนมัติแยกตามบัญชีผ่าน Cloud • รองรับ PWA</p>
+            <p class="text-[11px] text-center text-slate-400 mt-4">ซิงค์ข้อมูลส่วนตัวอัตโนมัติแยกตามบัญชีผ่าน Cloud • รองรับ PWA</p>
         </div>
     </div>
 
@@ -110,9 +110,9 @@
                     <div class="w-10 h-10 rounded-xl bg-slate-900 dark:bg-white flex items-center justify-center text-white dark:text-slate-900 shadow-md shadow-slate-900/20">
                         <i data-lucide="wallet" class="w-5 h-5"></i>
                     </div>
-                    <div class="hidden sm:block">
-                        <h1 class="text-base font-bold tracking-tight leading-none text-slate-900 dark:text-white">แพลนเงินง่ายๆ</h1>
-                        <p id="userEmailBadge" class="text-[11px] text-teal-600 dark:text-teal-400 font-medium mt-0.5 truncate max-w-[140px]">EasyBudget</p>
+                    <div class="min-w-0">
+                        <h1 class="text-sm sm:text-base font-bold tracking-tight leading-none text-slate-900 dark:text-white">แพลนเงินง่ายๆ</h1>
+                        <p id="userEmailBadge" class="text-[11px] text-teal-600 dark:text-teal-400 font-medium mt-0.5 truncate max-w-[120px] sm:max-w-[220px]" title="EasyBudget">EasyBudget</p>
                     </div>
                 </div>
 
@@ -160,7 +160,7 @@
                 </button>
                 <button data-tab="budget" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
                     <i data-lucide="pie-chart" class="w-4 h-4"></i>
-                    แผนงบประมาณ 50/30/20
+                    แผนงบประมาณ
                 </button>
                 <button data-tab="transactions" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
                     <i data-lucide="list-ordered" class="w-4 h-4"></i>
@@ -235,9 +235,15 @@
             <!-- กราฟวิเคราะห์ 2 ใบ -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col">
-                    <div class="mb-4">
-                        <h2 class="text-base font-bold text-slate-900 dark:text-white">สัดส่วนรายจ่ายตามหมวดหมู่</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">แสดงภาพรวมการใช้จ่ายในเดือนที่เลือก</p>
+                    <div class="flex items-start justify-between gap-2 mb-4">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900 dark:text-white">สัดส่วนรายจ่ายตามหมวดหมู่</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">แสดงภาพรวมการใช้จ่ายในเดือนที่เลือก</p>
+                        </div>
+                        <button onclick="openChartColorModal()" class="shrink-0 text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition" title="ปรับสีกราฟตามหมวดหมู่">
+                            <i data-lucide="palette" class="w-3.5 h-3.5"></i>
+                            <span>ปรับสี</span>
+                        </button>
                     </div>
                     <div class="relative flex-1 min-h-[260px] flex items-center justify-center">
                         <canvas id="expenseDoughnutChart"></canvas>
@@ -292,61 +298,72 @@
                 </div>
 
                 <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-                        <div>
-                            <h2 class="text-base font-bold text-slate-900 dark:text-white">สูตรจัดสรรเงิน (ปรับแต่งเองได้)</h2>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="cursor-pointer select-none flex-1 min-w-0" onclick="toggleAllocationRuleCard()">
+                            <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                <span>สูตรจัดสรรเงิน (ปรับแต่งเองได้)</span>
+                                <i id="ruleCardChevron" data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform duration-200"></i>
+                            </h2>
                             <p class="text-xs text-slate-500 dark:text-slate-400">แบ่งสัดส่วนรายได้รวมเป็น 3 ก้อนหลัก</p>
                         </div>
-                        <button onclick="resetRule503020()" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition">ใช้สูตรมาตรฐาน 50/30/20</button>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div class="p-4 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-100 dark:border-teal-900/50">
-                            <div class="flex items-center justify-between mb-2">
-                                <span class="text-sm font-semibold text-teal-800 dark:text-teal-300">ค่าใช้จ่ายจำเป็น</span>
-                                <div class="flex items-center gap-1">
-                                    <input type="number" id="ruleNeeds" min="0" max="100" value="50" onchange="updateAllocationRule()" class="w-14 text-right font-bold text-sm bg-white dark:bg-slate-800 border border-teal-200 dark:border-teal-800 rounded-lg px-2 py-1">
-                                    <span class="text-xs font-medium text-teal-700 dark:text-teal-400">%</span>
-                                </div>
-                            </div>
-                            <p id="allocNeedsAmount" class="text-xl font-bold text-slate-900 dark:text-white">฿0</p>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">ที่พัก, อาหาร, เดินทาง, บิล, สุขภาพ</p>
-                        </div>
-
-                        <div class="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-100 dark:border-amber-900/50">
-                            <div class="flex items-center justify-between mb-2">
-                                <span class="text-sm font-semibold text-amber-800 dark:text-amber-300">ความต้องการส่วนตัว</span>
-                                <div class="flex items-center gap-1">
-                                    <input type="number" id="ruleWants" min="0" max="100" value="30" onchange="updateAllocationRule()" class="w-14 text-right font-bold text-sm bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-800 rounded-lg px-2 py-1">
-                                    <span class="text-xs font-medium text-amber-700 dark:text-amber-400">%</span>
-                                </div>
-                            </div>
-                            <p id="allocWantsAmount" class="text-xl font-bold text-slate-900 dark:text-white">฿0</p>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">บันเทิง, ช้อปปิ้ง, ท่องเที่ยว, อื่นๆ</p>
-                        </div>
-
-                        <div class="p-4 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-100 dark:border-sky-900/50">
-                            <div class="flex items-center justify-between mb-2">
-                                <span class="text-sm font-semibold text-sky-800 dark:text-sky-300">ออมและลงทุน</span>
-                                <div class="flex items-center gap-1">
-                                    <input type="number" id="ruleSavings" min="0" max="100" value="20" onchange="updateAllocationRule()" class="w-14 text-right font-bold text-sm bg-white dark:bg-slate-800 border border-sky-200 dark:border-sky-800 rounded-lg px-2 py-1">
-                                    <span class="text-xs font-medium text-sky-700 dark:text-sky-400">%</span>
-                                </div>
-                            </div>
-                            <p id="allocSavingsAmount" class="text-xl font-bold text-slate-900 dark:text-white">฿0</p>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">กองทุนฉุกเฉิน, หุ้น, ประกัน, เป้าหมาย</p>
-                        </div>
-                    </div>
-
-                    <div id="ruleWarning" class="hidden mt-3 text-xs text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 rounded-lg font-medium">
-                        ⚠️ ผลรวมเปอร์เซ็นต์ควรเท่ากับ 100% (ปัจจุบัน: <span id="ruleSumText">0</span>%)
-                    </div>
-
-                    <div class="mt-4 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
-                        <span class="text-xs text-slate-500 dark:text-slate-400">กดปุ่มเพื่อให้ระบบช่วยกระจายงบลงแต่ละหมวดหมู่อัตโนมัติ</span>
-                        <button onclick="autoDistributeBudget()" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-medium px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition shadow-sm">
-                            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> คำนวณงบหมวดหมู่อัตโนมัติ
+                        <button type="button" onclick="toggleAllocationRuleCard()" id="ruleCardToggleBtn" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition flex items-center gap-1">
+                            <span>ขยาย</span>
                         </button>
+                    </div>
+
+                    <div id="allocationRuleBody" class="hidden mt-4 pt-4 border-t border-slate-200/80 dark:border-slate-800">
+                        <div class="flex justify-end mb-3">
+                            <button onclick="resetRule503020()" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition">ใช้สูตรมาตรฐาน 50/30/20</button>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div class="p-4 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-100 dark:border-teal-900/50">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-sm font-semibold text-teal-800 dark:text-teal-300">ค่าใช้จ่ายจำเป็น</span>
+                                    <div class="flex items-center gap-1">
+                                        <input type="number" id="ruleNeeds" min="0" max="100" value="50" onchange="updateAllocationRule()" class="w-14 text-right font-bold text-sm bg-white dark:bg-slate-800 border border-teal-200 dark:border-teal-800 rounded-lg px-2 py-1">
+                                        <span class="text-xs font-medium text-teal-700 dark:text-teal-400">%</span>
+                                    </div>
+                                </div>
+                                <p id="allocNeedsAmount" class="text-xl font-bold text-slate-900 dark:text-white">฿0</p>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">ที่พัก, อาหาร, เดินทาง, บิล, สุขภาพ</p>
+                            </div>
+
+                            <div class="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-100 dark:border-amber-900/50">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-sm font-semibold text-amber-800 dark:text-amber-300">ความต้องการส่วนตัว</span>
+                                    <div class="flex items-center gap-1">
+                                        <input type="number" id="ruleWants" min="0" max="100" value="30" onchange="updateAllocationRule()" class="w-14 text-right font-bold text-sm bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-800 rounded-lg px-2 py-1">
+                                        <span class="text-xs font-medium text-amber-700 dark:text-amber-400">%</span>
+                                    </div>
+                                </div>
+                                <p id="allocWantsAmount" class="text-xl font-bold text-slate-900 dark:text-white">฿0</p>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">บันเทิง, ช้อปปิ้ง, ท่องเที่ยว, อื่นๆ</p>
+                            </div>
+
+                            <div class="p-4 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-100 dark:border-sky-900/50">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-sm font-semibold text-sky-800 dark:text-sky-300">ออมและลงทุน</span>
+                                    <div class="flex items-center gap-1">
+                                        <input type="number" id="ruleSavings" min="0" max="100" value="20" onchange="updateAllocationRule()" class="w-14 text-right font-bold text-sm bg-white dark:bg-slate-800 border border-sky-200 dark:border-sky-800 rounded-lg px-2 py-1">
+                                        <span class="text-xs font-medium text-sky-700 dark:text-sky-400">%</span>
+                                    </div>
+                                </div>
+                                <p id="allocSavingsAmount" class="text-xl font-bold text-slate-900 dark:text-white">฿0</p>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">กองทุนฉุกเฉิน, หุ้น, ประกัน, เป้าหมาย</p>
+                            </div>
+                        </div>
+
+                        <div id="ruleWarning" class="hidden mt-3 text-xs text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 rounded-lg font-medium">
+                            ⚠️ ผลรวมเปอร์เซ็นต์ควรเท่ากับ 100% (ปัจจุบัน: <span id="ruleSumText">0</span>%)
+                        </div>
+
+                        <div class="mt-4 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                            <span class="text-xs text-slate-500 dark:text-slate-400">กดปุ่มเพื่อให้ระบบช่วยกระจายงบลงแต่ละหมวดหมู่อัตโนมัติ</span>
+                            <button onclick="autoDistributeBudget()" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-medium px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition shadow-sm">
+                                <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> คำนวณงบหมวดหมู่อัตโนมัติ
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -462,7 +479,7 @@
                         <i data-lucide="tags" class="w-5 h-5 text-teal-600 dark:text-teal-400"></i>
                         จัดการหมวดหมู่รายรับและรายจ่าย
                     </h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">เพิ่ม แก้ไข ลบ เลือกสี อีโมจิ และจัดกลุ่มตามสูตร 50/30/20 ได้อย่างอิสระ</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">เพิ่ม แก้ไข ลบ เลือกสี อีโมจิ และจัดกลุ่ม</p>
                 </div>
                 <button onclick="openCategoryModal()" class="bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 shadow-sm transition active:scale-95">
                     <i data-lucide="plus-circle" class="w-4 h-4"></i> เพิ่มหมวดหมู่ใหม่
@@ -722,20 +739,40 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">สีประจำหมวดหมู่</label>
-                    <div class="flex items-center gap-2 mb-2 flex-wrap" id="catColorPresets"></div>
-                    <input type="color" id="catColorPicker" value="#0d9488" class="w-10 h-9 rounded-lg cursor-pointer border-0 bg-transparent p-0">
+                    <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">เลือกสี</label>
+                    <div class="flex items-center gap-2 mb-2">
+                        <input type="color" id="catColorPicker" value="#0d9488" class="w-10 h-9 rounded-lg cursor-pointer border-0 bg-transparent p-0">
+                        <div id="catColorPresets" class="flex flex-wrap gap-1.5"></div>
+                    </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">ไอคอน / อีโมจิ</label>
-                    <input type="text" id="catEmoji" required value="🏷️" class="w-16 text-center text-xl px-2 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 mb-2">
-                    <div id="catEmojiPresets" class="grid grid-cols-8 gap-1.5 p-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 max-h-32 overflow-y-auto"></div>
+                    <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">อีโมจิ (Emoji)</label>
+                    <input type="text" id="catEmoji" value="🏷️" maxlength="4" class="w-full px-3.5 py-2 text-lg rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 mb-2">
+                    <div id="catEmojiPresets" class="flex flex-wrap gap-1 max-h-24 overflow-y-auto p-1 bg-slate-50 dark:bg-slate-800/50 rounded-xl"></div>
                 </div>
-                <div class="flex items-center justify-end gap-2 pt-2">
+                <div class="flex justify-end gap-2 pt-2">
                     <button type="button" onclick="closeModal('categoryModal')" class="px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl">ยกเลิก</button>
                     <button type="submit" class="px-5 py-2 text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white rounded-xl">บันทึกหมวดหมู่</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- ======================= Modal: ปรับสีกราฟสัดส่วนรายจ่าย ======================= -->
+    <div id="chartColorModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="palette" class="w-4 h-4 text-teal-600 dark:text-teal-400"></i>
+                    ปรับสีกราฟสัดส่วนรายจ่าย
+                </h3>
+                <button onclick="closeModal('chartColorModal')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-2.5" id="chartColorList"></div>
+            <div class="flex items-center justify-between gap-2 px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 shrink-0">
+                <button type="button" onclick="resetChartColors()" class="text-xs font-medium text-slate-500 hover:text-rose-600 transition">รีเซ็ตสีเริ่มต้น</button>
+                <button type="button" onclick="closeModal('chartColorModal')" class="px-5 py-2 text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white rounded-xl">เสร็จสิ้น</button>
+            </div>
         </div>
     </div>
 
@@ -787,12 +824,18 @@
                 if (user && user.email) {
                     currentUser = user;
                     if (authModal) authModal.classList.add('hidden');
-                    if (badge) badge.textContent = user.email;
+                    if (badge) {
+                        badge.textContent = user.email;
+                        badge.title = 'เข้าสู่ระบบด้วย: ' + user.email;
+                    }
                     await loadCloudData();
                 } else {
                     currentUser = null;
                     if (authModal) authModal.classList.remove('hidden');
-                    if (badge) badge.textContent = 'EasyBudget';
+                    if (badge) {
+                        badge.textContent = 'EasyBudget';
+                        badge.title = 'EasyBudget';
+                    }
                 }
             });
         } catch (err) {
@@ -889,12 +932,25 @@
         };
 
         window.logoutUser = async function() {
-            if (!auth) return;
-            try {
-                await signOut(auth);
-                if (typeof window.showToast === 'function') window.showToast('ออกจากระบบเรียบร้อยแล้ว');
-            } catch (e) {
-                console.error('Logout error:', e);
+            const doLogout = async () => {
+                if (!auth) return;
+                try {
+                    await signOut(auth);
+                    if (typeof window.showToast === 'function') window.showToast('ออกจากระบบเรียบร้อยแล้ว');
+                } catch (e) {
+                    console.error('Logout error:', e);
+                }
+            };
+
+            if (typeof window.showConfirmModal === 'function') {
+                const emailText = currentUser && currentUser.email ? `บัญชี ${currentUser.email}` : 'บัญชีปัจจุบัน';
+                window.showConfirmModal(
+                    'ยืนยันการออกจากระบบ',
+                    `คุณต้องการออกจากระบบ (${emailText}) ใช่หรือไม่?`,
+                    doLogout
+                );
+            } else {
+                doLogout();
             }
         };
     </script>
@@ -1002,7 +1058,7 @@
             cancelBtn.onclick = cleanup;
             okBtn.onclick = () => { cleanup(); onConfirm(); };
         }
-
+        window.showConfirmModal = showConfirmModal;
         window.isCloudLoaded = false;
 
         window.loadAppData = function(data, isNewUser = false) {
@@ -1309,6 +1365,15 @@
             appData.rule.wants = Number(document.getElementById('ruleWants').value) || 0;
             appData.rule.savings = Number(document.getElementById('ruleSavings').value) || 0;
             saveData(); renderBudgetTab();
+        }
+        function toggleAllocationRuleCard() {
+            const body = document.getElementById('allocationRuleBody');
+            const chevron = document.getElementById('ruleCardChevron');
+            const btn = document.getElementById('ruleCardToggleBtn');
+            if (!body) return;
+            const isHidden = body.classList.toggle('hidden');
+            if (chevron) chevron.classList.toggle('rotate-180', !isHidden);
+            if (btn) btn.querySelector('span').textContent = isHidden ? 'ขยาย' : 'ย่อ';
         }
         function resetRule503020() { appData.rule = { needs: 50, wants: 30, savings: 20 }; saveData(); renderBudgetTab(); showToast('รีเซ็ตเป็นสูตร 50/30/20 แล้ว'); }
         function autoDistributeBudget() {
@@ -1734,6 +1799,50 @@
 
         function openDataModal() { document.getElementById('dataModal').classList.remove('hidden'); }
         function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        // ======================= ปรับสีกราฟสัดส่วนรายจ่าย =======================
+        function openChartColorModal() {
+            const listEl = document.getElementById('chartColorList');
+            const expenseCats = getCategories().filter(c => c.type === 'expense');
+            listEl.innerHTML = expenseCats.map(cat => `
+                <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-lg" style="background:${cat.color}20; color:${cat.color}">${cat.emoji || '🏷️'}</div>
+                        <span class="text-sm font-medium truncate text-slate-800 dark:text-slate-100">${cat.name}</span>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <div class="hidden sm:flex items-center gap-1">
+                            ${COLOR_PRESETS.slice(0, 5).map(col => `
+                                <button type="button" onclick="updateCategoryColor('${cat.id}', '${col}')" class="w-5 h-5 rounded-full border border-white dark:border-slate-700 shadow-sm transition hover:scale-110" style="background:${col}" title="เลือกสี ${col}"></button>
+                            `).join('')}
+                        </div>
+                        <input type="color" value="${cat.color || '#64748b'}" onchange="updateCategoryColor('${cat.id}', this.value)" class="w-9 h-8 rounded-lg cursor-pointer border-0 bg-transparent p-0" title="เลือกสีเอง">
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('chartColorModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function updateCategoryColor(catId, newColor) {
+            const idx = appData.categories.findIndex(c => c.id === catId);
+            if (idx === -1) return;
+            appData.categories[idx].color = newColor;
+            saveData();
+            renderAll();
+            openChartColorModal();
+        }
+
+        function resetChartColors() {
+            appData.categories.forEach(cat => {
+                const def = DEFAULT_CATEGORIES.find(d => d.id === cat.id);
+                if (def) cat.color = def.color;
+            });
+            saveData();
+            renderAll();
+            openChartColorModal();
+            showToast('รีเซ็ตสีกราฟกลับเป็นค่าเริ่มต้นแล้ว');
+        }
 
         function exportToCSV() {
             if (!appData.transactions.length) { showToast('ไม่มีรายการสำหรับส่งออก'); return; }
